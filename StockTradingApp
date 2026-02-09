@@ -1,0 +1,134 @@
+import java.util.*;
+import java.io.*;
+
+class Stock {
+    String symbol;
+    double price;
+
+    Stock(String symbol, double price) {
+        this.symbol = symbol;
+        this.price = price;
+    }
+}
+
+class Transaction {
+    String stockSymbol;
+    int quantity;
+    double price;
+    String type;
+
+    Transaction(String stockSymbol, int quantity, double price, String type) {
+        this.stockSymbol = stockSymbol;
+        this.quantity = quantity;
+        this.price = price;
+        this.type = type;
+    }
+}
+
+class User {
+    double balance;
+    HashMap<String, Integer> portfolio = new HashMap<>();
+    ArrayList<Transaction> history = new ArrayList<>();
+
+    User(double balance) {
+        this.balance = balance;
+    }
+
+    void buyStock(Stock stock, int qty) {
+        double cost = stock.price * qty;
+        if (balance >= cost) {
+            balance -= cost;
+            portfolio.put(stock.symbol, portfolio.getOrDefault(stock.symbol, 0) + qty);
+            history.add(new Transaction(stock.symbol, qty, stock.price, "BUY"));
+            System.out.println("Stock bought successfully!");
+        } else {
+            System.out.println("Insufficient balance!");
+        }
+    }
+
+    void sellStock(Stock stock, int qty) {
+        int owned = portfolio.getOrDefault(stock.symbol, 0);
+        if (owned >= qty) {
+            balance += stock.price * qty;
+            portfolio.put(stock.symbol, owned - qty);
+            history.add(new Transaction(stock.symbol, qty, stock.price, "SELL"));
+            System.out.println("Stock sold successfully!");
+        } else {
+            System.out.println("Not enough shares!");
+        }
+    }
+}
+
+public class StockTradingApp {
+
+    static HashMap<String, Stock> market = new HashMap<>();
+
+    public static void main(String[] args) throws Exception {
+        Scanner sc = new Scanner(System.in);
+        User user = new User(10000);
+
+        market.put("AAPL", new Stock("AAPL", 150));
+        market.put("GOOG", new Stock("GOOG", 2800));
+        market.put("TSLA", new Stock("TSLA", 700));
+
+        while (true) {
+            System.out.println("\n===== STOCK TRADING SIMULATOR =====");
+            System.out.println("1. View Market");
+            System.out.println("2. Buy Stock");
+            System.out.println("3. Sell Stock");
+            System.out.println("4. View Portfolio");
+            System.out.println("5. Save Portfolio");
+            System.out.println("6. Exit");
+            System.out.print("Choose: ");
+
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1:
+                    for (Stock s : market.values())
+                        System.out.println(s.symbol + " : ₹" + s.price);
+                    break;
+
+                case 2:
+                    System.out.print("Enter stock symbol: ");
+                    String buySym = sc.next();
+                    System.out.print("Quantity: ");
+                    int buyQty = sc.nextInt();
+                    user.buyStock(market.get(buySym), buyQty);
+                    break;
+
+                case 3:
+                    System.out.print("Enter stock symbol: ");
+                    String sellSym = sc.next();
+                    System.out.print("Quantity: ");
+                    int sellQty = sc.nextInt();
+                    user.sellStock(market.get(sellSym), sellQty);
+                    break;
+
+                case 4:
+                    System.out.println("\nBalance: ₹" + user.balance);
+                    System.out.println("Portfolio:");
+                    for (String key : user.portfolio.keySet())
+                        System.out.println(key + " : " + user.portfolio.get(key));
+                    break;
+
+                case 5:
+                    saveToFile(user);
+                    break;
+
+                case 6:
+                    System.out.println("Thank you for trading!");
+                    return;
+            }
+        }
+    }
+
+    static void saveToFile(User user) throws IOException {
+        FileWriter fw = new FileWriter("portfolio.txt");
+        fw.write("Balance: " + user.balance + "\n");
+        for (String key : user.portfolio.keySet())
+            fw.write(key + " : " + user.portfolio.get(key) + "\n");
+        fw.close();
+        System.out.println("Portfolio saved to file!");
+    }
+}
